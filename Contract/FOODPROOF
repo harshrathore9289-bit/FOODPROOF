@@ -1,0 +1,77 @@
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+/**
+ * @title FOODPROOF - Blockchain-based Food Supply Chain Tracker
+ * @dev This contract tracks the journey of food items from producer to consumer.
+ */
+contract FOODPROOF {
+
+    // Struct to store food item details
+    struct FoodItem {
+        uint256 id;
+        string name;
+        string origin;
+        address producer;
+        string currentLocation;
+        bool verified;
+    }
+
+    // Mapping from item ID to FoodItem
+    mapping(uint256 => FoodItem) public foodItems;
+    uint256 public itemCount;
+
+    // Events
+    event FoodItemAdded(uint256 indexed id, string name, string origin, address indexed producer);
+    event LocationUpdated(uint256 indexed id, string newLocation);
+    event ItemVerified(uint256 indexed id, bool verified);
+
+    // Function to add a new food item
+    function addFoodItem(string memory _name, string memory _origin) public {
+        itemCount++;
+        foodItems[itemCount] = FoodItem(itemCount, _name, _origin, msg.sender, _origin, false);
+        emit FoodItemAdded(itemCount, _name, _origin, msg.sender);
+    }
+
+    // Function to update the current location of a food item
+    function updateLocation(uint256 _id, string memory _newLocation) public {
+        require(_id > 0 && _id <= itemCount, "Invalid item ID");
+        FoodItem storage item = foodItems[_id];
+        require(msg.sender == item.producer, "Only the producer can update location");
+        item.currentLocation = _newLocation;
+        emit LocationUpdated(_id, _newLocation);
+    }
+
+    // Function to verify the authenticity of a food item
+    function verifyItem(uint256 _id) public {
+        require(_id > 0 && _id <= itemCount, "Invalid item ID");
+        FoodItem storage item = foodItems[_id];
+        item.verified = true;
+        emit ItemVerified(_id, true);
+    }
+
+    // Function to get food item details
+    function getFoodItem(uint256 _id)
+        public
+        view
+        returns (
+            uint256,
+            string memory,
+            string memory,
+            address,
+            string memory,
+            bool
+        )
+    {
+        require(_id > 0 && _id <= itemCount, "Invalid item ID");
+        FoodItem memory item = foodItems[_id];
+        return (
+            item.id,
+            item.name,
+            item.origin,
+            item.producer,
+            item.currentLocation,
+            item.verified
+        );
+    }
+}
